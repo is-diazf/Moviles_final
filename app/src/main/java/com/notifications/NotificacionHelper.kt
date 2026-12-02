@@ -1,60 +1,37 @@
+package com.data
 
-package com.notifications
-
-import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 
 object NotificacionHelper {
 
-    private const val CANAL_ID = "observaciones"
-    private const val CANAL_NOMBRE = "Registro de observaciones"
+    private const val CHANNEL_ID = "registro_canal"
+    private const val NOTIFICATION_ID = 1
 
     fun mostrarNotificacion(context: Context) {
-
-        val manager = context.getSystemService(
-            Context.NOTIFICATION_SERVICE
-        ) as NotificationManager
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val canal = NotificationChannel(
-                CANAL_ID,
-                CANAL_NOMBRE,
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "Registros",
                 NotificationManager.IMPORTANCE_DEFAULT
-            )
-
-            manager.createNotificationChannel(canal)
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                return
+            ).apply {
+                description = "Notificaciones de registros guardados"
             }
+            notificationManager.createNotificationChannel(channel)
         }
 
-        val notificacion = NotificationCompat.Builder(context, CANAL_ID)
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Rincon Sur")
-            .setContentText("Observacion registrada correctamente")
+            .setContentTitle("Rincón Sur")
+            .setContentText("El registro se ha guardado exitosamente.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
-            .build()
 
-        @Suppress("MissingPermission")
-        NotificationManagerCompat.from(context).notify(
-            System.currentTimeMillis().toInt(),
-            notificacion
-        )
+        notificationManager.notify(NOTIFICATION_ID, builder.build())
     }
 }
-
