@@ -1,6 +1,8 @@
+
 package com.data
 
 data class Registro(
+    val id: Long = 0,
     val acceso: String,
     val clasificacion: String,
     val rangoEtario: String,
