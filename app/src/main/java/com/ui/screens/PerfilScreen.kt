@@ -1,3 +1,4 @@
+
 package com.ui.screens
 
 import android.content.Context
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -80,9 +82,57 @@ fun PerfilScreen(
         mutableStateOf("")
     }
 
+    var repetirContrasena by remember(correo) {
+        mutableStateOf("")
+    }
+
     var mensaje by remember(correo) {
         mutableStateOf("")
     }
+
+    var mensajeClave by remember(correo) {
+        mutableStateOf("")
+    }
+
+    var cambioExitoso by remember(correo) {
+        mutableStateOf(false)
+    }
+
+    var cambiandoClave by remember(correo) {
+        mutableStateOf(false)
+    }
+
+    val longitudValida = contrasenaNueva.length >= 8
+
+    val tieneMayuscula = contrasenaNueva.any {
+        it.isUpperCase()
+    }
+
+    val tieneMinuscula = contrasenaNueva.any {
+        it.isLowerCase()
+    }
+
+    val tieneNumero = contrasenaNueva.any {
+        it.isDigit()
+    }
+
+    val tieneEspecial = contrasenaNueva.any {
+        !it.isLetterOrDigit() && !it.isWhitespace()
+    }
+
+    val contrasenasCoinciden =
+        contrasenaNueva.isNotEmpty() &&
+                contrasenaNueva == repetirContrasena
+
+    val contrasenaDiferente =
+        contrasenaNueva != contrasenaActual
+
+    val contrasenaSegura =
+        longitudValida &&
+                tieneMayuscula &&
+                tieneMinuscula &&
+                tieneNumero &&
+                tieneEspecial
 
     var fotoPerfil by remember(correo) {
         mutableStateOf(cargarFoto(context, correo))
@@ -101,13 +151,17 @@ fun PerfilScreen(
             )
 
             if (guardado) {
+
                 fotoPerfil = bitmap
                 mensaje = "Foto de perfil guardada correctamente"
+
             } else {
+
                 mensaje = "Error al guardar la foto"
             }
 
         } else {
+
             mensaje = "No se tomo ninguna foto"
         }
     }
@@ -127,6 +181,7 @@ fun PerfilScreen(
         )
 
         fotoPerfil?.let { bitmap ->
+
             Image(
                 bitmap = bitmap.asImageBitmap(),
                 contentDescription = "Foto de perfil",
@@ -143,12 +198,14 @@ fun PerfilScreen(
             },
             modifier = Modifier.fillMaxWidth()
         ) {
+
             Text("Tomar foto de perfil")
         }
 
         Card(
             modifier = Modifier.fillMaxWidth()
         ) {
+
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -191,21 +248,27 @@ fun PerfilScreen(
 
                 Button(
                     onClick = {
+
                         when {
 
                             nombre.isBlank() -> {
+
                                 mensaje = "Ingrese su nombre"
                             }
 
                             telefono.isBlank() -> {
+
                                 mensaje = "Ingrese su telefono"
                             }
 
                             !telefono.all { it.isDigit() } -> {
-                                mensaje = "El telefono solo debe contener numeros"
+
+                                mensaje =
+                                    "El telefono solo debe contener numeros"
                             }
 
                             telefono.length < 8 -> {
+
                                 mensaje = "Ingrese un telefono valido"
                             }
 
@@ -222,20 +285,31 @@ fun PerfilScreen(
                                     )
                                     .apply()
 
-                                mensaje = "Datos guardados correctamente"
+                                mensaje =
+                                    "Datos guardados correctamente"
                             }
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
+
                     Text("Guardar cambios")
                 }
             }
         }
 
+        if (mensaje.isNotBlank()) {
+
+            Text(
+                text = mensaje,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
         Card(
             modifier = Modifier.fillMaxWidth()
         ) {
+
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -250,11 +324,15 @@ fun PerfilScreen(
                     value = contrasenaActual,
                     onValueChange = {
                         contrasenaActual = it
+                        mensajeClave = ""
+                        cambioExitoso = false
                     },
                     label = {
                         Text("Contrasena actual")
                     },
-                    visualTransformation = PasswordVisualTransformation(),
+                    visualTransformation =
+                        PasswordVisualTransformation(),
+                    enabled = !cambiandoClave,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -263,43 +341,143 @@ fun PerfilScreen(
                     value = contrasenaNueva,
                     onValueChange = {
                         contrasenaNueva = it
+                        mensajeClave = ""
+                        cambioExitoso = false
                     },
                     label = {
                         Text("Nueva contrasena")
                     },
-                    visualTransformation = PasswordVisualTransformation(),
+                    visualTransformation =
+                        PasswordVisualTransformation(),
+                    isError = contrasenaNueva.isNotEmpty() &&
+                            !contrasenaSegura,
+                    enabled = !cambiandoClave,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
 
+                Text(
+                    text = "Requisitos de seguridad",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                ValidacionContrasena(
+                    texto = "Minimo 8 caracteres",
+                    cumple = longitudValida
+                )
+
+                ValidacionContrasena(
+                    texto = "Al menos una letra mayuscula",
+                    cumple = tieneMayuscula
+                )
+
+                ValidacionContrasena(
+                    texto = "Al menos una letra minuscula",
+                    cumple = tieneMinuscula
+                )
+
+                ValidacionContrasena(
+                    texto = "Al menos un numero",
+                    cumple = tieneNumero
+                )
+
+                ValidacionContrasena(
+                    texto = "Al menos un caracter especial",
+                    cumple = tieneEspecial
+                )
+
+                OutlinedTextField(
+                    value = repetirContrasena,
+                    onValueChange = {
+                        repetirContrasena = it
+                        mensajeClave = ""
+                        cambioExitoso = false
+                    },
+                    label = {
+                        Text("Repetir nueva contrasena")
+                    },
+                    visualTransformation =
+                        PasswordVisualTransformation(),
+                    isError = repetirContrasena.isNotEmpty() &&
+                            !contrasenasCoinciden,
+                    enabled = !cambiandoClave,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+
+                if (repetirContrasena.isNotEmpty()) {
+
+                    ValidacionContrasena(
+                        texto = "Las contrasenas coinciden",
+                        cumple = contrasenasCoinciden
+                    )
+                }
+
+                if (
+                    contrasenaNueva.isNotEmpty() &&
+                    contrasenaActual.isNotEmpty() &&
+                    !contrasenaDiferente
+                ) {
+
+                    Text(
+                        text = "La nueva contrasena debe ser diferente de la actual",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
                 Button(
                     onClick = {
-                        // CAMBIO AQUÍ: Llamada asíncrona
+
+                        cambiandoClave = true
+                        mensajeClave = ""
+                        cambioExitoso = false
+
                         loginViewModel.cambiarContrasena(
                             contrasenaActual = contrasenaActual,
                             nuevaContrasena = contrasenaNueva
                         ) { exito, mensajeResultado ->
 
-                            mensaje = mensajeResultado
+                            cambiandoClave = false
+                            cambioExitoso = exito
+                            mensajeClave = mensajeResultado
 
                             if (exito) {
+
                                 contrasenaActual = ""
                                 contrasenaNueva = ""
+                                repetirContrasena = ""
                             }
                         }
                     },
+                    enabled = contrasenaActual.isNotBlank() &&
+                            contrasenaSegura &&
+                            contrasenasCoinciden &&
+                            contrasenaDiferente &&
+                            !cambiandoClave,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Cambiar contrasena")
+
+                    Text(
+                        if (cambiandoClave) {
+                            "Cambiando contrasena..."
+                        } else {
+                            "Cambiar contrasena"
+                        }
+                    )
+                }
+
+                if (mensajeClave.isNotBlank()) {
+
+                    Text(
+                        text = mensajeClave,
+                        color = if (cambioExitoso) {
+                            Color(0xFF2E7D32)
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        }
+                    )
                 }
             }
-        }
-
-        if (mensaje.isNotBlank()) {
-            Text(
-                text = mensaje,
-                color = MaterialTheme.colorScheme.primary
-            )
         }
 
         Spacer(
@@ -310,9 +488,31 @@ fun PerfilScreen(
             onClick = onVolver,
             modifier = Modifier.fillMaxWidth()
         ) {
+
             Text("Volver al menu")
         }
     }
+}
+
+@Composable
+private fun ValidacionContrasena(
+    texto: String,
+    cumple: Boolean
+) {
+
+    Text(
+        text = if (cumple) {
+            "\u2713 $texto"
+        } else {
+            "\u2717 $texto"
+        },
+        color = if (cumple) {
+            Color(0xFF2E7D32)
+        } else {
+            MaterialTheme.colorScheme.error
+        },
+        style = MaterialTheme.typography.bodyMedium
+    )
 }
 
 private fun archivoFoto(
@@ -339,6 +539,7 @@ private fun guardarFoto(
     return try {
 
         archivoFoto(context, correo).outputStream().use { salida ->
+
             bitmap.compress(
                 Bitmap.CompressFormat.PNG,
                 100,
@@ -347,6 +548,7 @@ private fun guardarFoto(
         }
 
     } catch (e: Exception) {
+
         false
     }
 }
@@ -361,12 +563,16 @@ private fun cargarFoto(
         val archivo = archivoFoto(context, correo)
 
         if (archivo.exists()) {
+
             BitmapFactory.decodeFile(archivo.absolutePath)
+
         } else {
+
             null
         }
 
     } catch (e: Exception) {
+
         null
     }
 }

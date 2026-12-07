@@ -2,40 +2,86 @@
 package com.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.model.ClasificacionCliente
 import com.viewmodel.FormularioViewModel
+import com.viewmodel.TurnoViewModel
+import kotlinx.coroutines.delay
+import java.util.Date
 
 @Composable
 fun FormularioScreen(
     correoObservador: String,
+    turnoViewModel: TurnoViewModel,
     viewModel: FormularioViewModel = viewModel()
 ) {
+
     val estado by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(correoObservador) {
-        viewModel.establecerObservador(correoObservador)
+    val turnos by turnoViewModel.turnos.collectAsState()
+
+    var ahora by remember {
+        mutableStateOf(Date())
+    }
+
+    LaunchedEffect(Unit) {
+
+        while (true) {
+
+            ahora = Date()
+
+            delay(1000L)
+        }
+    }
+
+    val turnoActual = remember(
+        turnos,
+        correoObservador,
+        ahora
+    ) {
+
+        turnos.firstOrNull { turno ->
+
+            turno.correoObservador.equals(
+                correoObservador.trim(),
+                ignoreCase = true
+            ) &&
+                    turnoViewModel.obtenerEstadoTurno(
+                        turno,
+                        ahora
+                    ) == "Vigente"
+        }
+    }
+
+    val accesoAsignado = turnoActual?.acceso.orEmpty()
+
+    LaunchedEffect(
+        correoObservador,
+        turnoActual?.id
+    ) {
+
+        viewModel.limpiarFormulario()
+
+        viewModel.establecerObservador(
+            correoObservador
+        )
+
+        if (accesoAsignado.isNotBlank()) {
+
+            viewModel.onAccesoChange(
+                accesoAsignado
+            )
+        }
     }
 
     Column(
@@ -45,6 +91,7 @@ fun FormularioScreen(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+
         Text(
             text = "Rincon Sur",
             style = MaterialTheme.typography.headlineSmall,
@@ -56,28 +103,80 @@ fun FormularioScreen(
             style = MaterialTheme.typography.titleMedium
         )
 
-        Text(
-            text = "Acceso de la tienda",
-            style = MaterialTheme.typography.labelLarge
-        )
+        if (turnoActual == null) {
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            listOf("A1", "A2", "A3", "A4").forEach { acceso ->
-                OpcionCompacta(
-                    texto = acceso,
-                    seleccionado = estado.acceso == acceso,
-                    onClick = {
-                        viewModel.onAccesoChange(acceso)
-                    },
-                    modifier = Modifier.weight(1f)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor =
+                        MaterialTheme.colorScheme.errorContainer
                 )
+            ) {
+
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement =
+                        Arrangement.spacedBy(8.dp)
+                ) {
+
+                    Text(
+                        text = "Registro no disponible",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+
+                    Text(
+                        text = "No tiene un turno vigente asignado.",
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+
+                    Text(
+                        text = "Consulte sus turnos o comuniquese con el supervisor.",
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
             }
+
+            return@Column
         }
 
-        estado.errorAcceso?.let {
-            TextoErrorCompacto(it)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor =
+                    MaterialTheme.colorScheme.primaryContainer
+            )
+        ) {
+
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement =
+                    Arrangement.spacedBy(4.dp)
+            ) {
+
+                Text(
+                    text = "Turno vigente",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Text(
+                    text = "Acceso asignado: $accesoAsignado",
+                    style = MaterialTheme.typography.titleLarge
+                )
+
+                Text(
+                    text = "Fecha: ${turnoActual.fecha}"
+                )
+
+                Text(
+                    text = "Horario: ${turnoActual.horaInicio} - ${turnoActual.horaFin}"
+                )
+
+                Text(
+                    text = "El acceso es asignado por el supervisor.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
 
         Text(
@@ -86,14 +185,21 @@ fun FormularioScreen(
         )
 
         Row(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+
             ClasificacionCliente.entries.forEach { clasificacion ->
+
                 OpcionCompacta(
                     texto = clasificacion.etiqueta,
-                    seleccionado = estado.clasificacion == clasificacion,
+                    seleccionado =
+                        estado.clasificacion == clasificacion,
                     onClick = {
-                        viewModel.onClasificacionChange(clasificacion)
+
+                        viewModel.onClasificacionChange(
+                            clasificacion
+                        )
                     },
                     modifier = Modifier.weight(1f)
                 )
@@ -101,6 +207,7 @@ fun FormularioScreen(
         }
 
         estado.errorClasificacion?.let {
+
             TextoErrorCompacto(it)
         }
 
@@ -117,15 +224,24 @@ fun FormularioScreen(
         )
 
         rangos.chunked(2).forEach { fila ->
+
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement =
+                    Arrangement.spacedBy(6.dp)
             ) {
+
                 fila.forEach { rango ->
+
                     OpcionCompacta(
                         texto = rango,
-                        seleccionado = estado.rangoEtario == rango,
+                        seleccionado =
+                            estado.rangoEtario == rango,
                         onClick = {
-                            viewModel.onRangoEtarioChange(rango)
+
+                            viewModel.onRangoEtarioChange(
+                                rango
+                            )
                         },
                         modifier = Modifier.weight(1f)
                     )
@@ -134,6 +250,7 @@ fun FormularioScreen(
         }
 
         estado.errorRangoEtario?.let {
+
             TextoErrorCompacto(it)
         }
 
@@ -150,15 +267,24 @@ fun FormularioScreen(
         )
 
         companias.chunked(2).forEach { fila ->
+
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement =
+                    Arrangement.spacedBy(6.dp)
             ) {
+
                 fila.forEach { compania ->
+
                     OpcionCompacta(
                         texto = compania,
-                        seleccionado = estado.tipoCompania == compania,
+                        seleccionado =
+                            estado.tipoCompania == compania,
                         onClick = {
-                            viewModel.onTipoCompaniaChange(compania)
+
+                            viewModel.onTipoCompaniaChange(
+                                compania
+                            )
                         },
                         modifier = Modifier.weight(1f)
                     )
@@ -167,6 +293,7 @@ fun FormularioScreen(
         }
 
         estado.errorTipoCompania?.let {
+
             TextoErrorCompacto(it)
         }
 
@@ -174,6 +301,7 @@ fun FormularioScreen(
             texto = "Lleva compras de otra tienda",
             seleccionado = estado.comprasOtraTienda,
             onClick = {
+
                 viewModel.onComprasOtraTiendaChange(
                     !estado.comprasOtraTienda
                 )
@@ -181,21 +309,68 @@ fun FormularioScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
+        var errorTurno by remember(turnoActual.id) {
+
+            mutableStateOf("")
+        }
+
         Button(
             onClick = {
-                viewModel.guardarObservacion()
+
+                val turnoVigente =
+                    turnoViewModel.obtenerTurnoActual(
+                        correoObservador
+                    )
+
+                if (
+                    turnoVigente == null ||
+                    turnoVigente.id != turnoActual.id
+                ) {
+
+                    errorTurno =
+                        "El turno ya no se encuentra vigente"
+
+                } else {
+
+                    errorTurno = ""
+
+                    viewModel.establecerObservador(
+                        correoObservador
+                    )
+
+                    viewModel.onAccesoChange(
+                        turnoVigente.acceso
+                    )
+
+                    viewModel.guardarObservacion()
+                }
             },
             modifier = Modifier.fillMaxWidth()
         ) {
+
             Text("Guardar observacion")
         }
 
+        if (errorTurno.isNotBlank()) {
+
+            TextoErrorCompacto(errorTurno)
+        }
+
+        estado.errorAcceso?.let {
+
+            TextoErrorCompacto(it)
+        }
+
         if (estado.mensaje.isNotBlank()) {
+
             Text(
                 text = estado.mensaje,
                 color = if (estado.registroExitoso) {
+
                     MaterialTheme.colorScheme.primary
+
                 } else {
+
                     MaterialTheme.colorScheme.error
                 }
             )
@@ -203,10 +378,22 @@ fun FormularioScreen(
 
         OutlinedButton(
             onClick = {
+
                 viewModel.limpiarFormulario()
+
+                viewModel.establecerObservador(
+                    correoObservador
+                )
+
+                viewModel.onAccesoChange(
+                    accesoAsignado
+                )
+
+                errorTurno = ""
             },
             modifier = Modifier.fillMaxWidth()
         ) {
+
             Text("Limpiar formulario")
         }
     }
@@ -219,52 +406,71 @@ private fun OpcionCompacta(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+
     Surface(
         onClick = onClick,
         modifier = modifier,
         shape = MaterialTheme.shapes.small,
         color = if (seleccionado) {
+
             MaterialTheme.colorScheme.primary
+
         } else {
+
             MaterialTheme.colorScheme.surface
         },
         contentColor = if (seleccionado) {
+
             MaterialTheme.colorScheme.onPrimary
+
         } else {
+
             MaterialTheme.colorScheme.onSurface
         },
         border = BorderStroke(
             1.dp,
             if (seleccionado) {
+
                 MaterialTheme.colorScheme.primary
+
             } else {
+
                 MaterialTheme.colorScheme.outline
             }
         )
     ) {
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 3.dp, vertical = 10.dp),
+                .padding(
+                    horizontal = 3.dp,
+                    vertical = 10.dp
+                ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+
             Text(
                 text = texto,
                 fontSize = 11.sp,
                 lineHeight = 14.sp,
                 maxLines = 2,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                textAlign = TextAlign.Center
             )
         }
     }
 }
 
 @Composable
-private fun TextoErrorCompacto(mensaje: String) {
+private fun TextoErrorCompacto(
+    mensaje: String
+) {
+
     Text(
         text = mensaje,
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodySmall
     )
 }
+
 

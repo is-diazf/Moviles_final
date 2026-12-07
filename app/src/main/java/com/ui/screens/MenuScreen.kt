@@ -1,3 +1,4 @@
+
 package com.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +33,8 @@ fun MenuScreen(
     modoOscuro: Boolean,
     onCambiarModo: () -> Unit,
     onMiperfil: () -> Unit,
-    onGestionarUsuarios: () -> Unit
+    onGestionarUsuarios: () -> Unit,
+    onMisTurnos: () -> Unit
 ) {
 
     Column(
@@ -84,6 +86,7 @@ fun MenuScreen(
                         onClick = onRegistrarClientes,
                         modifier = Modifier.fillMaxWidth()
                     ) {
+
                         Text("Registrar clientes")
                     }
 
@@ -91,7 +94,16 @@ fun MenuScreen(
                         onClick = onVerRegistros,
                         modifier = Modifier.fillMaxWidth()
                     ) {
+
                         Text("Mis registros")
+                    }
+
+                    Button(
+                        onClick = onMisTurnos,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+
+                        Text("Mis turnos")
                     }
                 }
 
@@ -101,6 +113,7 @@ fun MenuScreen(
                         onClick = onGestionarUsuarios,
                         modifier = Modifier.fillMaxWidth()
                     ) {
+
                         Text("Gestionar cuentas")
                     }
 
@@ -108,6 +121,7 @@ fun MenuScreen(
                         onClick = onAsignarTurnos,
                         modifier = Modifier.fillMaxWidth()
                     ) {
+
                         Text("Asignar turnos")
                     }
 
@@ -115,6 +129,7 @@ fun MenuScreen(
                         onClick = onVerRegistros,
                         modifier = Modifier.fillMaxWidth()
                     ) {
+
                         Text("Ver registros")
                     }
 
@@ -122,6 +137,7 @@ fun MenuScreen(
                         onClick = onEstadisticas,
                         modifier = Modifier.fillMaxWidth()
                     ) {
+
                         Text("Estadisticas")
                     }
                 }
@@ -130,6 +146,7 @@ fun MenuScreen(
                     onClick = onMiperfil,
                     modifier = Modifier.fillMaxWidth()
                 ) {
+
                     Text("Mi perfil")
                 }
 
@@ -137,10 +154,14 @@ fun MenuScreen(
                     onClick = onCambiarModo,
                     modifier = Modifier.fillMaxWidth()
                 ) {
+
                     Text(
                         if (modoOscuro) {
+
                             "Cambiar a modo claro"
+
                         } else {
+
                             "Cambiar a modo oscuro"
                         }
                     )
@@ -150,9 +171,11 @@ fun MenuScreen(
                     onClick = onCerrarSesion,
                     modifier = Modifier.fillMaxWidth()
                 ) {
+
                     Text("Cerrar sesion")
                 }
             }
         }
     }
 }
+
